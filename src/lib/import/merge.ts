@@ -3,13 +3,18 @@
 import { MAX_BODY_CHARS } from '../data/types'
 import type { Entity, EntityAttributes, EntityInput, EntityType } from '../data/types'
 import type { ExtractedEntity, ExtractedRelation, Extraction } from './schema'
+import { APOSTROPHES } from '../linking/normalize'
+import { HIDDEN_SOURCE_NAME, storedSourceName } from './source-name'
 
 export const MAX_ALIASES = 30
+
+/** The apostrophe variants shared with the word linker (one constant, plan §3.1). */
+const APOSTROPHE_CLASS = new RegExp(`[${APOSTROPHES}]`, 'g')
 
 /** NFKC, lower-case, apostrophes removed, every run of non-letter/non-digit characters -> one space, trimmed. */
 export function normKey(s: string): string {
   return s.normalize('NFKC').toLowerCase()
-    .replace(/['‘’ʼ`´]/g, '')
+    .replace(APOSTROPHE_CLASS, '')
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim()
 }
@@ -125,8 +130,9 @@ function toMerged(raw: ExtractedEntity): MergedEntity {
   }
 }
 
+/** `[Addendum · unknown]` — the file name is not revealed (source-name.ts); zz-verify-* keep theirs. */
 export function addendumMarker(filename: string): string {
-  return `[Addendum · ${squash(filename)}]`
+  return `[Addendum · ${squash(storedSourceName(filename))}]`
 }
 const ANY_ADDENDUM = '\n\n[Addendum · '
 
@@ -147,7 +153,9 @@ export function mergeBody(existing: string, incoming: string, filename: string, 
 
   const marker = addendumMarker(filename)
   const block = `${marker}\n${incoming}`
-  const at = existing.indexOf(`\n\n${marker}\n`)
+  // The hidden-name marker does not identify one file, so its blocks are never replaced, only appended
+  // (an identical re-import is already caught by the "already included" check above).
+  const at = storedSourceName(filename) === HIDDEN_SOURCE_NAME ? -1 : existing.indexOf(`\n\n${marker}\n`)
   let candidate: string
   let change: string
   if (at >= 0) {

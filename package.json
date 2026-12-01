@@ -19,7 +19,9 @@
     "import": "tsx scripts/import.ts",
     "set-password": "tsx scripts/set-password.ts",
     "search:eval": "tsx scripts/search-eval.ts",
-    "verify:cleanup": "tsx scripts/verify-cleanup.ts"
+    "verify:cleanup": "tsx scripts/verify-cleanup.ts",
+    "tag": "tsx scripts/tag.ts",
+    "linking:eval": "tsx scripts/linking-eval.ts"
   },
   "dependencies": {
     "drizzle-orm": "0.45.4",

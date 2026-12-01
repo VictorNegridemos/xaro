@@ -1,19 +1,29 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { parseImportArgs, timeoutFromEnv } from './args'
+import { parseImportArgs, timeoutFromEnv, USAGE } from './args'
 
 test('file path with flags', () => {
   assert.deepEqual(parseImportArgs(['samples/sample-log.txt', '--dry-run', '--force', '--model', 'sonnet']), {
     ok: true, help: false,
-    args: { target: { kind: 'file', path: 'samples/sample-log.txt' }, force: true, dryRun: true, model: 'sonnet' },
+    args: { target: { kind: 'file', path: 'samples/sample-log.txt' }, force: true, dryRun: true, noTag: false, model: 'sonnet' },
   })
 })
 
 test('--pending with --retry-failed; IMPORT_MODEL as default model', () => {
   assert.deepEqual(parseImportArgs(['--pending', '--retry-failed'], { IMPORT_MODEL: 'opus' }), {
     ok: true, help: false,
-    args: { target: { kind: 'pending', retryFailed: true }, force: false, dryRun: false, model: 'opus' },
+    args: { target: { kind: 'pending', retryFailed: true }, force: false, dryRun: false, noTag: false, model: 'opus' },
   })
+})
+
+test('--no-tag', () => {
+  assert.deepEqual(parseImportArgs(['a.txt', '--no-tag']), {
+    ok: true, help: false, args: { target: { kind: 'file', path: 'a.txt' }, force: false, dryRun: false, noTag: true },
+  })
+  assert.deepEqual(parseImportArgs(['--pending', '--no-tag', '--dry-run']), {
+    ok: true, help: false, args: { target: { kind: 'pending', retryFailed: false }, force: false, dryRun: true, noTag: true },
+  })
+  assert.match(USAGE, /--no-tag/)
 })
 
 test('usage errors', () => {

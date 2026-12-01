@@ -15,7 +15,7 @@ export default defineConfig({
   out: './drizzle',
   // no database credentials on purpose: generate and check are offline, so this file holds no path to the database
   schemaFilter: ['public'],
-  tablesFilter: ['entities', 'entity_relations', 'import_sources', 'auth_throttle'],
+  tablesFilter: ['entities', 'entity_relations', 'import_sources', 'auth_throttle', 'entity_text_tags', 'tag_lexicon'],
   strict: true,
   verbose: true,
 })

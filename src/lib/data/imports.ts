@@ -2,6 +2,7 @@
 import { and, desc, eq, inArray } from 'drizzle-orm'
 import { getDb, type DbOrTx } from '../db/client'
 import { importSources } from '../db/schema'
+import { storedSourceName } from '../import/source-name'
 import { normalizeNewlines, sha256Hex } from './text'
 import type { ImportOrigin, ImportSourceSummary } from './types'
 
@@ -36,7 +37,7 @@ export async function enqueueImportSource(
   const content = normalizeNewlines(input.content)
   const contentHash = sha256Hex(content)
   const inserted = await db.insert(importSources).values({
-    filename: input.filename,
+    filename: storedSourceName(input.filename),
     content,
     contentHash,
     byteSize: Buffer.byteLength(content, 'utf8'),

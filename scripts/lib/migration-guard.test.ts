@@ -8,8 +8,8 @@ const FOLDER = path.join(process.cwd(), 'drizzle')
 const files = readdirSync(FOLDER).filter((name) => name.endsWith('.sql')).sort()
 const read = (name: string) => readFileSync(path.join(FOLDER, name), 'utf8')
 
-test('the three real migration files pass the guard', () => {
-  assert.deepEqual(files, ['0000_extensions_and_functions.sql', '0001_knowledge_base.sql', '0002_triggers.sql'])
+test('the four real migration files pass the guard', () => {
+  assert.deepEqual(files, ['0000_extensions_and_functions.sql', '0001_knowledge_base.sql', '0002_triggers.sql', '0003_word_linking.sql'])
   assert.deepEqual(checkMigrationFolder(FOLDER), [])
 })
 
@@ -18,6 +18,7 @@ test('the real files hold the expected number of statements', () => {
   assert.equal(count('0000_extensions_and_functions.sql'), 4)
   assert.equal(count('0001_knowledge_base.sql'), 20)
   assert.equal(count('0002_triggers.sql'), 2)
+  assert.equal(count('0003_word_linking.sql'), 3)
 })
 
 const BAD_STATEMENTS: ReadonlyArray<[label: string, sql: string]> = [
@@ -36,6 +37,8 @@ const BAD_STATEMENTS: ReadonlyArray<[label: string, sql: string]> = [
   ['forbidden keyword inside a function body', 'CREATE OR REPLACE FUNCTION public.xaro_evil() RETURNS void LANGUAGE sql AS $$ DELETE FROM public.entities $$;'],
   ['DROP EXTENSION', 'DROP EXTENSION pg_trgm;'],
   ['another extension', 'CREATE EXTENSION IF NOT EXISTS dblink;'],
+  ['CREATE TABLE with a look-alike of a new table name', 'CREATE TABLE "tag_lexicon_x" ("id" integer PRIMARY KEY);'],
+  ['ALTER TABLE … ADD COLUMN on a new table', 'ALTER TABLE "tag_lexicon" ADD COLUMN "extra" text;'],
 ]
 
 for (const [label, sql] of BAD_STATEMENTS) {

@@ -1,24 +1,22 @@
-// Text whose longer words are real links to the results page (plan 4.3). Server component:
-// keyboard-reachable, middle-click works, text selection works. Everything else stays plain text.
+// Linked text of an entry (plan §3.9): plain runs, links to known entries and links to the search page.
+// Server component: keyboard-reachable, middle-click works, text selection works.
 import Link from 'next/link'
 import type React from 'react'
-import { tokenizeInteractive } from './interactive-text'
+import type { Segment } from '@/lib/linking/types'
 import styles from './EntryView.module.scss'
 
 export interface InteractiveTextProps {
-  text: string
-  /** The name of the entry being shown: a word equal to it is not linked. */
-  entryName?: string
+  segments: readonly Segment[]
 }
 
-export function InteractiveText({ text, entryName }: InteractiveTextProps): React.JSX.Element {
+export function InteractiveText({ segments }: InteractiveTextProps): React.JSX.Element {
   return (
     <>
-      {tokenizeInteractive(text, entryName).map((token, index) => (
-        token.href === null
-          ? token.t
-          : <Link key={index} href={token.href} prefetch={false} className={styles.word}>{token.t}</Link>
-      ))}
+      {segments.map((segment, index) => {
+        if (segment.kind === 'plain') return segment.t
+        const className = segment.kind === 'entry' ? styles.entryLink : styles.searchLink
+        return <Link key={index} href={segment.href} prefetch={false} className={className}>{segment.t}</Link>
+      })}
     </>
   )
 }

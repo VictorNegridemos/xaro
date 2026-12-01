@@ -2,13 +2,15 @@
 
 export const USAGE = [
   'Usage:',
-  '  npm run import -- <path-to-file.txt> [--force] [--dry-run] [--model <alias>]',
-  '  npm run import -- --pending [--retry-failed] [--dry-run] [--model <alias>]',
+  '  npm run import -- <path-to-file.txt> [--force] [--dry-run] [--no-tag] [--model <alias>]',
+  '  npm run import -- --pending [--retry-failed] [--dry-run] [--no-tag] [--model <alias>]',
   '',
   '  --force         import a file again although the same content was imported before',
   '  --pending       process the queue filled by the Import page (oldest first)',
   '  --retry-failed  with --pending: also retry sources that failed',
   '  --dry-run       call Claude and print the plan; write nothing to the database',
+  '  --no-tag        skip word tagging (default: when entries were written, the changed fields are tagged',
+  '                  as by "npm run tag"; a missing tagger only prints a warning)',
   '  --model <alias> Claude model (default: the CLI default, or IMPORT_MODEL)',
   '',
   'Environment: CLAUDE_BIN (path to claude.exe), IMPORT_MODEL, IMPORT_TIMEOUT_MS,',
@@ -19,6 +21,8 @@ export interface ImportArgs {
   target: { kind: 'file'; path: string } | { kind: 'pending'; retryFailed: boolean }
   force: boolean
   dryRun: boolean
+  /** Skip the word-tagging step that runs after a committed import (word-linking plan §2.6). */
+  noTag: boolean
   model?: string
 }
 
@@ -29,6 +33,7 @@ export function parseImportArgs(argv: readonly string[], env: Readonly<Record<st
   let retryFailed = false
   let force = false
   let dryRun = false
+  let noTag = false
   let model: string | undefined = env.IMPORT_MODEL?.trim() || undefined
   const paths: string[] = []
 
@@ -42,6 +47,7 @@ export function parseImportArgs(argv: readonly string[], env: Readonly<Record<st
       case '--retry-failed': retryFailed = true; break
       case '--force': force = true; break
       case '--dry-run': dryRun = true; break
+      case '--no-tag': noTag = true; break
       case '--model': {
         const value = argv[i + 1]
         if (value === undefined || value.startsWith('--') || value.trim() === '') return { ok: false, error: '--model needs a value' }
@@ -63,7 +69,7 @@ export function parseImportArgs(argv: readonly string[], env: Readonly<Record<st
   if (model !== undefined && !/^[A-Za-z0-9._\-[\]]{1,80}$/.test(model)) return { ok: false, error: '--model has an unexpected format' }
 
   const target: ImportArgs['target'] = pending ? { kind: 'pending', retryFailed } : { kind: 'file', path: paths[0] ?? '' }
-  return { ok: true, help: false, args: { target, force, dryRun, ...(model !== undefined ? { model } : {}) } }
+  return { ok: true, help: false, args: { target, force, dryRun, noTag, ...(model !== undefined ? { model } : {}) } }
 }
 
 /** IMPORT_TIMEOUT_MS, or undefined for the default (10 minutes). */

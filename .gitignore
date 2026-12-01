@@ -19,3 +19,10 @@ yarn-error.log*
 /.vercel/
 # local agent settings (launch.json is committed)
 .claude/settings.local.json
+# word-linking tagger (Python venv and Stanza models stay on the PC; docs/word-linking/03-plan.md §2.1)
+/tools/tagger/.venv/
+/tools/tagger/models/
+__pycache__/
+# private and scratch files (owner's campaign log must never reach the public repo; agent scratch folders)
+/the_cube_full_backup.txt
+/.tmp-*/

@@ -14,7 +14,7 @@ import { IntentionalRollback, openScriptDb, type Sql, type TxSql } from './lib/s
 
 const MIGRATIONS_FOLDER = path.join(process.cwd(), 'drizzle')
 const SEARCH_SQL_FILE = path.join(process.cwd(), 'scripts', 'sql', 'search-smoke.sql')
-const NEW_TABLES = ['import_sources', 'entities', 'entity_relations', 'auth_throttle'] as const
+const NEW_TABLES = ['import_sources', 'entities', 'entity_relations', 'auth_throttle', 'entity_text_tags', 'tag_lexicon'] as const
 const HL_OPTIONS = 'StartSel="\u0001", StopSel="\u0002", MaxFragments=2, MaxWords=24, MinWords=8, ShortWord=2, FragmentDelimiter=" … "'
 
 interface JournalEntry { idx: number; when: number; tag: string }
