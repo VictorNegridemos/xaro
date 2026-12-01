@@ -3,9 +3,10 @@
 // so the generated DDL matches plan section 3.2.
 import { sql } from 'drizzle-orm'
 import {
-  check, customType, index, integer, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex,
+  boolean, check, customType, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex,
 } from 'drizzle-orm/pg-core'
 import type { EntityAttributes, ImportResult } from '../data/types'
+import type { StoredTokensV1 } from '../linking/types'
 
 export const ENTITY_TYPES = [
   'character', 'location', 'technology', 'faction', 'item', 'creature', 'event', 'ship_system', 'record', 'other',
@@ -90,3 +91,42 @@ export const authThrottle = pgTable('auth_throttle', {
   failures: integer().notNull().default(0),
   windowStart: timestamp('window_start', { withTimezone: true }).notNull().defaultNow(),
 })
+
+// Word linking (docs/word-linking/03-plan.md §1). Written only by `npm run tag` (and the import's tagging step).
+export const entityTextTags = pgTable('entity_text_tags', {
+  entityId: integer('entity_id').notNull().references(() => entities.id, { onDelete: 'cascade' }),
+  field: text().notNull(),
+  textHash: text('text_hash').notNull(),
+  tagger: text().notNull(),
+  lang: text().notNull(),
+  tokens: jsonb().$type<StoredTokensV1>().notNull(),
+  taggedAt: timestamp('tagged_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  primaryKey({ columns: [t.entityId, t.field] }),
+  check('entity_text_tags_field_format', sql`field ~ '^(summary|body|name|alias:[0-9]{1,2}|attr:[a-z0-9_]{1,63})$'`),
+  check('entity_text_tags_hash_format', sql`text_hash ~ '^[0-9a-f]{64}$'`),
+  check('entity_text_tags_tagger', sql`char_length(tagger) BETWEEN 1 AND 200`),
+  check('entity_text_tags_lang', sql`lang IN ('bg', 'en', 'mixed', 'none')`),
+  check('entity_text_tags_tokens_object', sql`jsonb_typeof(tokens) = 'object'`),
+])
+
+export const tagLexicon = pgTable('tag_lexicon', {
+  lang: text().notNull(),
+  kind: text().notNull(),
+  term: text().notNull(),
+  upos: text(),
+  lemma: text(),
+  nTokens: integer('n_tokens').notNull().default(0),
+  nEntries: integer('n_entries').notNull().default(0),
+  verbSeen: boolean('verb_seen').notNull().default(false),
+  lowerSeen: boolean('lower_seen').notNull().default(false),
+  participle: boolean().notNull().default(false),
+  builtAt: timestamp('built_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  primaryKey({ columns: [t.lang, t.kind, t.term] }),
+  check('tag_lexicon_lang', sql`lang IN ('bg', 'en', '*')`),
+  check('tag_lexicon_kind', sql`kind IN ('form', 'lemma', 'meta')`),
+  check('tag_lexicon_term', sql`char_length(term) BETWEEN 1 AND 200`),
+  check('tag_lexicon_upos', sql`upos IS NULL OR upos IN ('ADJ', 'ADP', 'ADV', 'AUX', 'CCONJ', 'DET', 'INTJ', 'NOUN', 'NUM', 'PART', 'PRON', 'PROPN', 'PUNCT', 'SCONJ', 'SYM', 'VERB', 'X')`),
+  check('tag_lexicon_counts', sql`n_tokens >= 0 AND n_entries >= 0`),
+])

@@ -1,6 +1,7 @@
 // The prompt sent to the Claude CLI on stdin (plan 6.3). Pure apart from the random marker.
 import { randomBytes } from 'node:crypto'
 import type { EntityIndexRow, EntityType } from '../data/types'
+import { storedSourceName } from './source-name'
 
 /** One line, no double quotes: it travels on the command line. */
 export const SYSTEM_PROMPT = 'You are a data extraction engine for a tabletop campaign archive. Reply with one JSON object and nothing else: no prose, no code fences. Never invent facts that are not in the text.'
@@ -66,7 +67,8 @@ export function buildPrompt(input: PromptInput): { prompt: string; marker: strin
   const marker = drawMarker(input.chunk, input.random)
   const indexLines = input.index.length > 0 ? input.index.map(renderIndexLine).join('\n') : 'none'
   const earlierLines = input.earlier.length > 0 ? input.earlier.map(renderEarlierLine).join('\n') : 'none'
-  const filename = oneLine(input.filename).replace(/"/g, "'")
+  // The real file name is never sent (owner decision: sources are "unknown"), so Claude cannot echo it into entries.
+  const filename = oneLine(storedSourceName(input.filename)).replace(/"/g, "'")
   const lines = [
     'TASK',
     'Extract structured knowledge-base entries from the SOURCE TEXT of a sci-fi horror tabletop campaign',

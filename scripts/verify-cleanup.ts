@@ -3,7 +3,9 @@
 //   (default)  : remove marked verification rows (one transaction, new tables only), print counts
 //   --compare  : recompute and compare with the latest snapshot
 //   --throttle : only DELETE FROM auth_throttle
-// Never touches the legacy tables.
+// Never touches the legacy tables. Word-linking tables: the tag rows of removed entities go by ON DELETE CASCADE
+// (counted here); tag_lexicon is never written by hand — after a removal, `npm run tag` (= --changed) rebuilds it.
+// Their state is checked with `npm run tag -- --status` checksums, not by the snapshot below.
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { runScript } from './lib/env'
@@ -69,14 +71,28 @@ async function clearThrottle(sql: Sql): Promise<void> {
 
 async function removeVerificationRows(sql: Sql): Promise<void> {
   const counts = await sql.begin(async (tx) => {
+    // Tag rows that the entity deletes below remove by cascade (same predicates; counted before deleting).
+    const tagRows = await tx`
+      SELECT count(*)::int AS n FROM public.entity_text_tags t
+      WHERE t.entity_id IN (
+        SELECT id FROM public.entities
+        WHERE source_id IN (SELECT id FROM public.import_sources WHERE filename LIKE 'zz-verify-%')
+           OR name LIKE 'ZZ-VERIFY %' OR attributes ? 'zz_verify')`
     const relations = await tx`DELETE FROM public.entity_relations WHERE source_id IN (SELECT id FROM public.import_sources WHERE filename LIKE 'zz-verify-%') RETURNING id`
     const imported = await tx`DELETE FROM public.entities WHERE source_id IN (SELECT id FROM public.import_sources WHERE filename LIKE 'zz-verify-%') RETURNING id`
     const marked = await tx`DELETE FROM public.entities WHERE name LIKE 'ZZ-VERIFY %' OR attributes ? 'zz_verify' RETURNING id`
     const sources = await tx`DELETE FROM public.import_sources WHERE filename LIKE 'zz-verify-%' RETURNING id`
     const throttle = await tx`DELETE FROM public.auth_throttle RETURNING bucket`
-    return { relations: relations.length, imported: imported.length, marked: marked.length, sources: sources.length, throttle: throttle.length }
+    return {
+      relations: relations.length, imported: imported.length, marked: marked.length, sources: sources.length,
+      throttle: throttle.length, tagRows: Number(tagRows[0]?.n ?? 0),
+    }
   })
-  console.log(`Removed: entity_relations ${counts.relations}, imported entities ${counts.imported}, marked entities ${counts.marked}, import_sources ${counts.sources}, auth_throttle ${counts.throttle}`)
+  console.log(`Removed: entity_relations ${counts.relations}, imported entities ${counts.imported}, marked entities ${counts.marked}, import_sources ${counts.sources}, auth_throttle ${counts.throttle}, entity_text_tags ${counts.tagRows} (cascade)`)
+  if (counts.imported + counts.marked > 0) {
+    // `npm run tag` without flags is --changed (no `--`: Windows PowerShell 5.1 would drop it).
+    console.log('Run "npm run tag" (tags the changed fields) to rebuild the word lexicon.')
+  }
 }
 
 async function main(): Promise<void> {

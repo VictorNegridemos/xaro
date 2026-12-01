@@ -1,0 +1,4 @@
+# Top-level pin of the word-linking tagger (docs/word-linking/03-plan.md §2.2).
+# torch==2.15.0+cpu is installed first by setup.ps1 from https://download.pytorch.org/whl/cpu (CPU only).
+# After the first successful setup, requirements.lock.txt (full pip freeze) is used instead.
+stanza==1.15.1

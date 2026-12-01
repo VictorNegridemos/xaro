@@ -98,17 +98,33 @@ describe('step 3 — update an existing entity', () => {
     assert.equal(mergeBody('Old.', '  ', filename).change, null)
   })
 
-  test('body: an addendum is appended, and replaced (not appended again) on a forced re-import', () => {
+  test('body: the addendum marker hides the file name ("unknown")', () => {
+    assert.equal(addendumMarker(filename), '[Addendum · unknown]')
+    assert.equal(addendumMarker('C:/campaign/log.txt'), '[Addendum · unknown]')
+    assert.equal(addendumMarker('zz-verify-import.txt'), '[Addendum · zz-verify-import.txt]')
+  })
+
+  test('body: an "unknown" addendum is appended, never replaces an earlier block, and is not repeated', () => {
     const first = mergeBody('Old body.', 'Fact A.', filename)
-    assert.equal(first.body, `Old body.\n\n${addendumMarker(filename)}\nFact A.`)
+    assert.equal(first.body, 'Old body.\n\n[Addendum · unknown]\nFact A.')
+    assert.equal(first.change, 'body addendum')
+    const second = mergeBody(first.body, 'Fact B.', 'another.txt')
+    assert.equal(second.body, `${first.body}\n\n[Addendum · unknown]\nFact B.`)
+    assert.equal(mergeBody(second.body, 'Fact A.', filename).change, null)
+  })
+
+  test('body: a zz-verify addendum is appended, and replaced (not appended again) on a forced re-import', () => {
+    const verify = 'zz-verify-sample.txt'
+    const first = mergeBody('Old body.', 'Fact A.', verify)
+    assert.equal(first.body, `Old body.\n\n${addendumMarker(verify)}\nFact A.`)
     assert.equal(first.change, 'body addendum')
 
-    const other = mergeBody(first.body, 'Fact from elsewhere.', 'other.txt')
-    const forced = mergeBody(other.body, 'Fact A, revised.', filename)
+    const other = mergeBody(first.body, 'Fact from elsewhere.', 'zz-verify-other.txt')
+    const forced = mergeBody(other.body, 'Fact A, revised.', verify)
     assert.equal(forced.change, 'addendum replaced')
     assert.equal(forced.body,
-      `Old body.\n\n${addendumMarker(filename)}\nFact A, revised.\n\n${addendumMarker('other.txt')}\nFact from elsewhere.`)
-    assert.equal(forced.body.split(addendumMarker(filename)).length, 2, 'one block per file')
+      `Old body.\n\n${addendumMarker(verify)}\nFact A, revised.\n\n${addendumMarker('zz-verify-other.txt')}\nFact from elsewhere.`)
+    assert.equal(forced.body.split(addendumMarker(verify)).length, 2, 'one block per file')
   })
 
   test('body limit: an addendum that would exceed MAX_BODY_CHARS is skipped and reported', () => {

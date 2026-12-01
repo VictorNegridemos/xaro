@@ -5,7 +5,7 @@ import path from 'node:path'
 
 export const STATEMENT_BREAKPOINT = '--> statement-breakpoint'
 
-const NEW_TABLES = '(?:import_sources|entities|entity_relations|auth_throttle)'
+const NEW_TABLES = '(?:import_sources|entities|entity_relations|auth_throttle|entity_text_tags|tag_lexicon)'
 const LEGACY_NAME = /crew_members|ship_subsystems|ship_records/i
 
 const ALLOWED_FORMS: ReadonlyArray<{ label: string; pattern: RegExp }> = [

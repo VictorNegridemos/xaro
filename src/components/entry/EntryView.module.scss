@@ -74,11 +74,12 @@
   white-space: pre-line;
 }
 
-// A word that searches for itself. It reads as text; the link shows on hover and focus.
-.word {
+// A word that is a known entry: reads as text with a quiet solid underline in the dim accent.
+.entryLink {
   @include focus-ring;
   color: inherit;
-  text-decoration: underline dotted var(--c-line-strong);
+  text-decoration: underline solid var(--c-phosphor-dim);
+  text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
 
   @include hover {
@@ -87,6 +88,29 @@
       text-decoration-color: var(--accent);
     }
   }
+}
+
+// A word that searches for itself: a dotted --c-line-strong underline (4.7:1 on --c-void, 4.5:1 on --c-hull;
+// WCAG 1.4.11's 3:1 for the only at-rest cue). Calmer than an entry link by style (dotted vs solid) and by
+// colour (grey-green vs phosphor-dim, 6.4:1); the page as a whole is calmer than the old rule by link count.
+.searchLink {
+  @include focus-ring;
+  color: inherit;
+  text-decoration: underline dotted var(--c-line-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+
+  @include hover {
+    &:hover {
+      color: var(--accent);
+      text-decoration: underline solid var(--accent);
+    }
+  }
+}
+
+.linkNote {
+  color: var(--c-text-faint);
+  font-size: var(--fs-xs);
 }
 
 .relations {
