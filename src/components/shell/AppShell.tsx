@@ -1,21 +1,18 @@
 'use client'
 
-// The persistent app shell (plan 7.4). Rendered once by the root layout, so drawer state, the
-// expanded crew member and the search text survive navigation. One CSS grid, three layouts.
+// The persistent app shell (plan 7.4). Rendered once by the root layout, so drawer state and the
+// search text survive navigation. One CSS grid, three layouts. Crew and Location are pages.
 import { usePathname } from 'next/navigation'
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { cx } from '@/components/ui/cx'
 import type { ShellData } from '@/lib/data/types'
 import styles from './AppShell.module.scss'
-import { CrewPanel } from './CrewPanel'
 import { Drawer } from './Drawer'
-import { LocationPanel } from './LocationPanel'
-import { MenuList, NavList, RightRail } from './NavList'
+import { MenuList, NavList, SHEET_LABEL } from './NavList'
 import { SearchBox } from './SearchBox'
 import { ShellContext, type DrawerId, type ShellControls } from './shell-context'
 import { ShipBar } from './ShipBar'
 import { SystemsDrawer } from './SystemsDrawer'
-import { useDrawerSwipe } from './useDrawerSwipe'
 import { useLayoutMode } from './useLayoutMode'
 
 export interface AppShellProps {
@@ -30,12 +27,15 @@ export function AppShell({ loggedIn, shell, children }: AppShellProps): React.JS
   // The drawer remembers the path it was opened on: navigating elsewhere closes it, with no effect.
   const [drawer, setDrawer] = useState<{ id: DrawerId; path: string } | null>(null)
   const [selectedSystemId, setSelectedSystemId] = useState<number | null>(null)
-  const [expandedCrewId, setExpandedCrewId] = useState<number | null>(null)
   const openerRef = useRef<HTMLElement | null>(null)
 
   const open = drawer !== null && drawer.path === pathname ? drawer.id : null
-  // On desktop crew and location are static rails: nothing to cover with a scrim.
-  const overlayOpen = open !== null && !(layout === 'desktop' && (open === 'crew' || open === 'location'))
+  const overlayOpen = open !== null
+
+  // Page enter (motion-ok only): the frame's animation name alternates per route change, which restarts
+  // the CSS animation without remounting the page. State adjusted during render, no effect.
+  const [route, setRoute] = useState({ path: pathname, odd: false })
+  if (route.path !== pathname) setRoute({ path: pathname, odd: !route.odd })
 
   const openDrawer = useCallback((id: DrawerId, opener?: HTMLElement | null) => {
     openerRef.current = opener ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null)
@@ -67,10 +67,6 @@ export function AppShell({ loggedIn, shell, children }: AppShellProps): React.JS
     setSelectedSystemId((current) => (current === id ? null : id))
   }, [])
 
-  const toggleCrew = useCallback((id: number) => {
-    setExpandedCrewId((current) => (current === id ? null : id))
-  }, [])
-
   // Escape closes the open drawer and returns focus to the control that opened it.
   useEffect(() => {
     if (open === null) return
@@ -82,12 +78,8 @@ export function AppShell({ loggedIn, shell, children }: AppShellProps): React.JS
   }, [open, close])
 
   const controls = useMemo<ShellControls>(() => ({
-    open, layout, toggle, openDrawer, close, selectedSystemId, selectSystem, toggleSystemRow, expandedCrewId, toggleCrew,
-  }), [open, layout, toggle, openDrawer, close, selectedSystemId, selectSystem, toggleSystemRow, expandedCrewId, toggleCrew])
-
-  // Portrait only: 16px strips in the side gutters of the content; swipe inward opens a drawer.
-  const gutterLeft = useDrawerSwipe({ enabled: layout === 'portrait' && open === null, onRight: () => openDrawer('crew') })
-  const gutterRight = useDrawerSwipe({ enabled: layout === 'portrait' && open === null, onLeft: () => openDrawer('location') })
+    open, layout, toggle, openDrawer, close, selectedSystemId, selectSystem, toggleSystemRow,
+  }), [open, layout, toggle, openDrawer, close, selectedSystemId, selectSystem, toggleSystemRow])
 
   return (
     <ShellContext value={controls}>
@@ -99,27 +91,20 @@ export function AppShell({ loggedIn, shell, children }: AppShellProps): React.JS
         <NavList loggedIn={loggedIn} />
 
         <main id="content" tabIndex={-1} className={styles.main}>
-          <div className={styles.frame}>{children}</div>
+          <div className={cx(styles.frame, route.odd ? styles.enterB : styles.enterA)}>{children}</div>
         </main>
-        {/* One short flicker of the content frame on every route change (motion-ok only). */}
-        <div key={pathname} className={styles.flicker} aria-hidden="true" />
+        {/* One scan-line sweep over the content on every route change (motion-ok only). */}
+        <div key={pathname} className={styles.scan} aria-hidden="true" />
 
         <Suspense fallback={<div role="search" className={styles.searchFallback} />}>
           <SearchBox />
         </Suspense>
 
-        <CrewPanel crew={shell.crew} ok={shell.ok} className={styles.crewArea} />
-        <LocationPanel className={styles.locArea} />
-        <RightRail loggedIn={loggedIn} />
-
         <SystemsDrawer systems={shell.systems} ok={shell.ok} />
 
-        <Drawer id="menu" edge="bottom" title="Menu">
+        <Drawer id="menu" edge="bottom" title={SHEET_LABEL}>
           <MenuList loggedIn={loggedIn} />
         </Drawer>
-
-        <div className={cx(styles.gutter, styles.gutterLeft)} aria-hidden="true" {...gutterLeft} />
-        <div className={cx(styles.gutter, styles.gutterRight)} aria-hidden="true" {...gutterRight} />
 
         <button
           type="button"

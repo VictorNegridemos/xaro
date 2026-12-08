@@ -28,7 +28,7 @@
   min-inline-size: 0;
 }
 
-// Portrait: Crew, Location, Home, Weapon creator, Menu.
+// Portrait: Crew, Location, Home, Weapon creator, N/A.
 .crew { order: 1; }
 .location { order: 2; }
 .home { order: 3; }
@@ -40,7 +40,7 @@
   display: none;
 }
 
-// ---- one nav item (link or drawer toggle) ----
+// ---- one nav item (link or the N/A sheet toggle) ----
 .item {
   @include button-reset;
   position: relative;
@@ -116,12 +116,7 @@
   }
 }
 
-// ---- landscape right rail (Location, Login / Logout) ----
-.railR {
-  display: none;
-}
-
-// ---- portrait menu sheet ----
+// ---- portrait N/A sheet ----
 .menuList {
   display: grid;
   gap: var(--sp-2);
@@ -157,13 +152,13 @@
   }
 }
 
-// The Logout button draws its own frame; its wrapper in the menu sheet does not.
+// The Logout button draws its own frame; its wrapper in the N/A sheet does not.
 .logout.menuItem {
   padding: 0;
   border: 0;
 }
 
-// ---- landscape: left icon rail ----
+// ---- landscape: left icon rail, everything in one column (Login / Logout at the foot) ----
 @include landscape {
   .nav {
     @include scroll-y;
@@ -177,18 +172,23 @@
     display: flex;
     flex-direction: column;
     gap: var(--sp-1);
+    min-block-size: 100%;
   }
 
   .home,
   .crew,
+  .location,
   .weapon,
-  .secondary {
+  .secondary,
+  .auth {
     display: flex;
     order: 0;
   }
 
-  .location,
-  .auth,
+  .auth {
+    margin-block-start: auto;
+  }
+
   .menu {
     display: none;
   }
@@ -205,35 +205,12 @@
     }
   }
 
-  .nav .label,
-  .railR .label {
+  .nav .label {
     @include visually-hidden;
   }
 
-  .railR {
-    grid-area: railR;
-    position: relative;
-    z-index: var(--z-rail);
-    display: flex;
-    flex-direction: column;
-    gap: var(--sp-1);
-    min-block-size: 0;
-    padding: var(--sp-1) env(safe-area-inset-right) calc(var(--sp-1) + env(safe-area-inset-bottom)) 0;
-    border-inline-start: var(--bw) solid var(--c-line);
-    background: var(--c-hull);
-    overflow-y: auto;
-
-    > .item {
-      flex: none;
-    }
-  }
-
-  .railAuth {
-    flex: none;
-  }
-
   // The Logout button reads vertically so it fits the 3.5rem rail.
-  .railAuth :global([data-logout]) {
+  .authItem :global([data-logout]) {
     writing-mode: vertical-rl;
     min-block-size: 6.5rem;
     padding: var(--sp-3) var(--sp-1);
@@ -241,7 +218,7 @@
   }
 }
 
-// ---- desktop: vertical list with labels under the crew rail ----
+// ---- desktop: vertical list with labels in the left column (Home is the ship bar's brand link) ----
 @include desktop {
   .nav {
     padding: var(--sp-3);
@@ -256,6 +233,8 @@
     gap: var(--sp-2);
   }
 
+  .crew,
+  .location,
   .weapon,
   .secondary,
   .auth {
@@ -264,8 +243,6 @@
   }
 
   .home,
-  .crew,
-  .location,
   .menu {
     display: none;
   }

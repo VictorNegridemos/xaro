@@ -1,7 +1,8 @@
 @use 'index' as *;
 
-// Drawers and sheets of the shell (plan 7.4). Movement is transform only; a closed drawer is
-// visibility: hidden after the slide (delayed visibility transition), so it is never focusable.
+// The two sheets of the shell (plan 7.4): systems (top) and N/A (bottom). Movement is transform and
+// opacity only; a closed drawer is visibility: hidden after the slide (delayed visibility transition),
+// so it is never focusable. Open and close take --dur-snap (200ms); all motion is motion-ok only.
 
 .drawer {
   --_slide: translate3d(0, 0, 0);
@@ -10,68 +11,92 @@
   flex-direction: column;
   min-inline-size: 0;
   min-block-size: 0;
+  overflow: hidden;
   border: 0 solid var(--c-line);
   background: var(--c-hull);
   color: var(--c-text);
   visibility: hidden;
+  opacity: 0;
   transform: var(--_slide);
-  transition:
-    transform var(--dur-3) var(--ease-out),
-    visibility 0s linear var(--dur-3);
   z-index: var(--z-drawer);
 
   &[data-open] {
     visibility: visible;
+    opacity: 1;
     transform: none;
-    transition:
-      transform var(--dur-3) var(--ease-out),
-      visibility 0s linear 0s;
     box-shadow: 0 0 2.5rem rgb(0 0 0 / 0.7);
   }
 }
 
 @include motion-ok {
+  .drawer {
+    // Close: slide out with a stepped (flickering) fade, then hide.
+    transition:
+      transform var(--dur-snap) var(--ease-in-out),
+      opacity var(--dur-snap) steps(4, jump-none),
+      visibility 0s linear var(--dur-snap);
+
+    &[data-open] {
+      // Open: slide in fast, fade in smoothly, visible at once.
+      transition:
+        transform var(--dur-snap) var(--ease-out),
+        opacity var(--dur-snap) var(--ease-out),
+        visibility 0s linear 0s;
+    }
+
+    // Scan accent: one phosphor beam sweeps over the sheet as it opens.
+    &[data-open]::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        linear-gradient(
+          to bottom,
+          transparent 0%,
+          color-mix(in srgb, var(--c-phosphor) 6%, transparent) 75%,
+          var(--c-phosphor) 100%
+        );
+      opacity: 0;
+      animation: scan-sweep var(--dur-snap) var(--ease-out) 1;
+    }
+  }
+
+  // Glitch accent: the contents jitter in on open and stutter out on close.
   .drawer[data-open] .body {
-    animation: xaro-glitch-in var(--dur-3) var(--ease-flicker) 1;
+    animation: glitch-in var(--dur-snap) var(--ease-flicker) 1;
+  }
+
+  .drawer:not([data-open]) .body {
+    animation: glitch-out var(--dur-snap) var(--ease-flicker) 1;
   }
 }
 
-// ---- side drawers (crew, location) ----
-.left,
-.right {
-  position: fixed;
-  inset-block: 0;
-  inline-size: min(22rem, 88vw);
-  padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
-  touch-action: pan-y pinch-zoom;
+// Keyframes live in this module: CSS modules scope animation names, so a module cannot reach a
+// keyframes rule from globals.scss by name.
+
+@keyframes scan-sweep {
+  0% { opacity: 1; transform: translate3d(0, -100%, 0); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(0, 0, 0); }
 }
 
-.left {
-  --_slide: translate3d(-100%, 0, 0);
-
-  inset-inline-start: 0;
-  padding-inline-start: env(safe-area-inset-left);
-  border-inline-end-width: var(--bw);
-  border-inline-end-color: var(--c-phosphor-dim);
+@keyframes glitch-in {
+  0% { opacity: 0; transform: translate3d(-0.375rem, 0, 0); }
+  40% { opacity: 1; transform: translate3d(0.125rem, 0, 0); }
+  70% { opacity: 0.7; transform: translate3d(-0.0625rem, 0, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
-.right {
-  --_slide: translate3d(100%, 0, 0);
-
-  inset-inline-end: 0;
-  padding-inline-end: env(safe-area-inset-right);
-  border-inline-start-width: var(--bw);
-  border-inline-start-color: var(--c-phosphor-dim);
+@keyframes glitch-out {
+  0% { opacity: 1; transform: translate3d(0, 0, 0); }
+  30% { opacity: 0.4; transform: translate3d(0.25rem, 0, 0); }
+  50% { opacity: 0.9; transform: translate3d(-0.125rem, 0, 0); }
+  100% { opacity: 0; transform: translate3d(0, 0, 0); }
 }
 
-@include landscape {
-  .left,
-  .right {
-    inline-size: min(24rem, 60vw);
-  }
-}
-
-// ---- bottom sheet (menu) ----
+// ---- bottom sheet (N/A) ----
 .bottom {
   --_slide: translate3d(0, 100%, 0);
 
@@ -98,19 +123,6 @@
   border-color: var(--c-phosphor-dim);
   // Below the ship bar so the tiles stay tappable while the sheet is open.
   z-index: calc(var(--z-bar) - 1);
-  opacity: 0;
-  transition:
-    transform var(--dur-3) var(--ease-out),
-    opacity var(--dur-2) var(--ease-out),
-    visibility 0s linear var(--dur-3);
-
-  &[data-open] {
-    opacity: 1;
-    transition:
-      transform var(--dur-3) var(--ease-out),
-      opacity var(--dur-2) var(--ease-out),
-      visibility 0s linear 0s;
-  }
 }
 
 @include desktop {
@@ -124,32 +136,6 @@
   .top {
     grid-column: 2 / 4;
     grid-row: 2;
-  }
-}
-
-// ---- static rails on desktop (crew, location) ----
-@include desktop {
-  .staticDesktop.left,
-  .staticDesktop.right {
-    position: relative;
-    inset: auto;
-    inline-size: auto;
-    padding: 0;
-    border-width: 0;
-    visibility: visible;
-    transform: none;
-    transition: none;
-    box-shadow: none;
-    z-index: var(--z-rail);
-    touch-action: auto;
-  }
-
-  .staticDesktop .close {
-    display: none;
-  }
-
-  .staticDesktop .body {
-    animation: none;
   }
 }
 
