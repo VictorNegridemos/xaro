@@ -21,44 +21,56 @@ function isCurrent(pathname: string, href: string): boolean {
   return href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`)
 }
 
-export function NavLink({ entry, className }: { entry: NavItem; className?: string }): React.JSX.Element {
+export interface NavLinkProps {
+  entry: NavItem
+  className?: string
+  /** Visible text in place of the label; the label stays the accessible name (aria-label). */
+  text?: string
+}
+
+export function NavLink({ entry, className, text }: NavLinkProps): React.JSX.Element {
   const pathname = usePathname()
+  const masked = text !== undefined && text !== entry.label
   return (
     <Link
       href={entry.href}
       className={cx(styles.item, className)}
       aria-current={isCurrent(pathname, entry.href) ? 'page' : undefined}
-      title={entry.label}
+      aria-label={masked ? entry.label : undefined}
+      title={masked ? undefined : entry.label}
     >
       <Icon name={entry.icon} className={styles.icon} />
-      <span className={styles.label}>{entry.label}</span>
+      <span className={styles.label}>{masked ? text : entry.label}</span>
     </Link>
   )
 }
 
-/** Login link or Logout control, whichever applies. */
-export function AuthControl({ loggedIn, className }: { loggedIn: boolean; className?: string }): React.JSX.Element {
+/** Login link or Logout control, whichever applies. `loginText` masks the visible Login label. */
+export function AuthControl({ loggedIn, className, loginText }: { loggedIn: boolean; className?: string; loginText?: string }): React.JSX.Element {
   return loggedIn ? (
     <div className={cx(styles.logout, className)}><LogoutButton /></div>
   ) : (
-    <NavLink entry={item('login')} className={className} />
+    <NavLink entry={item('login')} className={className} text={loginText} />
   )
 }
 
+/** Label of the portrait sheet toggle and title of the sheet (owner request). */
+export const SHEET_LABEL = 'N/A'
+/** Visible text of the Login link inside the N/A sheet; its accessible name stays "Login". */
+export const SHEET_LOGIN_TEXT = '????'
+
 /**
  * The main navigation (plan 7.4). One list for the three layouts; CSS shows and orders the items:
- * desktop  — vertical list under the crew rail: Weapon creator, Add entry*, Import*, Login / Logout;
- * landscape — left icon rail: Home, Crew, Weapon creator, Add entry*, Import*;
- * portrait — bottom row of five: Crew, Location, Home, Weapon creator, Menu.
- * Everything hidden in one layout is reachable another way there (ship bar, right rail, menu sheet).
+ * desktop  — vertical list: Crew, Location, Weapon creator, Add entry*, Import*, Login / Logout
+ *            (Home is the ship bar's brand link);
+ * landscape — left icon rail: Home, Crew, Location, Weapon creator, Add entry*, Import*, Login / Logout;
+ * portrait — bottom row of five: Crew, Location, Home, Weapon creator, N/A (sheet: Add entry*, Import*,
+ *            Login / Logout). Swiping the row up opens the N/A sheet.
  */
 export function NavList({ loggedIn }: { loggedIn: boolean }): React.JSX.Element {
   const { layout, open, openDrawer } = useShell()
-  // Portrait bottom row: swipe right opens Crew, left opens Location, up opens Menu.
   const swipe = useDrawerSwipe({
     enabled: layout === 'portrait' && open === null,
-    onRight: () => openDrawer('crew'),
-    onLeft: () => openDrawer('location'),
     onUp: () => openDrawer('menu'),
   })
 
@@ -66,8 +78,8 @@ export function NavList({ loggedIn }: { loggedIn: boolean }): React.JSX.Element 
     <nav className={styles.nav} aria-label="Main" {...swipe}>
       <ul className={styles.list}>
         <li className={cx(styles.li, styles.home)}><NavLink entry={item('home')} /></li>
-        <li className={cx(styles.li, styles.crew)}><DrawerToggle drawer="crew" label="Crew" icon="crew" /></li>
-        <li className={cx(styles.li, styles.location)}><DrawerToggle drawer="location" label="Location" icon="location" /></li>
+        <li className={cx(styles.li, styles.crew)}><NavLink entry={item('crew')} /></li>
+        <li className={cx(styles.li, styles.location)}><NavLink entry={item('location')} /></li>
         <li className={cx(styles.li, styles.weapon)}><NavLink entry={item('weapon')} /></li>
         {loggedIn ? (
           <>
@@ -75,24 +87,14 @@ export function NavList({ loggedIn }: { loggedIn: boolean }): React.JSX.Element 
             <li className={cx(styles.li, styles.secondary)}><NavLink entry={item('import')} /></li>
           </>
         ) : null}
-        <li className={cx(styles.li, styles.auth)}><AuthControl loggedIn={loggedIn} /></li>
-        <li className={cx(styles.li, styles.menu)}><DrawerToggle drawer="menu" label="Menu" icon="menu" /></li>
+        <li className={cx(styles.li, styles.auth)}><AuthControl loggedIn={loggedIn} className={styles.authItem} /></li>
+        <li className={cx(styles.li, styles.menu)}><DrawerToggle drawer="menu" label={SHEET_LABEL} icon="menu" /></li>
       </ul>
     </nav>
   )
 }
 
-/** Landscape right rail: Location and Login / Logout. */
-export function RightRail({ loggedIn }: { loggedIn: boolean }): React.JSX.Element {
-  return (
-    <div className={styles.railR}>
-      <DrawerToggle drawer="location" label="Location" icon="location" />
-      <AuthControl loggedIn={loggedIn} className={styles.railAuth} />
-    </div>
-  )
-}
-
-/** Portrait menu sheet: Add entry*, Import*, Login / Logout. */
+/** Portrait N/A sheet: Add entry*, Import*, Login (shown as "????") / Logout. */
 export function MenuList({ loggedIn }: { loggedIn: boolean }): React.JSX.Element {
   return (
     <ul className={styles.menuList}>
@@ -102,7 +104,7 @@ export function MenuList({ loggedIn }: { loggedIn: boolean }): React.JSX.Element
           <li><NavLink entry={item('import')} className={styles.menuItem} /></li>
         </>
       ) : null}
-      <li><AuthControl loggedIn={loggedIn} className={styles.menuItem} /></li>
+      <li><AuthControl loggedIn={loggedIn} className={styles.menuItem} loginText={SHEET_LOGIN_TEXT} /></li>
     </ul>
   )
 }

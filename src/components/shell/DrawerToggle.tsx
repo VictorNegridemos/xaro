@@ -12,7 +12,7 @@ export interface DrawerToggleProps {
   className?: string
 }
 
-/** A nav control that opens or closes one drawer; aria-expanded mirrors the drawer state. */
+/** A nav control that opens or closes one drawer (the N/A sheet); aria-expanded mirrors the drawer state. */
 export function DrawerToggle({ drawer, label, icon, className }: DrawerToggleProps): React.JSX.Element {
   const { open, toggle } = useShell()
   const expanded = open === drawer

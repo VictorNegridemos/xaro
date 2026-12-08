@@ -3,8 +3,11 @@
 import { createContext, useContext } from 'react'
 import type { LayoutMode } from '@/lib/layout'
 
-/** The four drawers of the shell; only one is open at a time (plan 7.4). */
-export type DrawerId = 'crew' | 'location' | 'systems' | 'menu'
+/**
+ * The two drawers of the shell; only one is open at a time (plan 7.4). Crew and Location are pages
+ * (/crew, /location). 'menu' is the portrait sheet the user sees as "N/A".
+ */
+export type DrawerId = 'systems' | 'menu'
 
 export interface ShellControls {
   open: DrawerId | null
@@ -18,8 +21,6 @@ export interface ShellControls {
   selectSystem: (id: number, opener?: HTMLElement | null) => void
   /** Accordion row inside the drawer: expands it, or collapses it when already expanded. */
   toggleSystemRow: (id: number) => void
-  expandedCrewId: number | null
-  toggleCrew: (id: number) => void
 }
 
 export const ShellContext = createContext<ShellControls | null>(null)

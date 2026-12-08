@@ -16,7 +16,7 @@ export interface DrawerSwipeOptions {
 /**
  * The one place where swipe gestures are configured (plan 7.4, react-swipeable 7 option names).
  * Tap always works; a swipe is an addition. The returned handlers are spread on ONE specific
- * surface (the bottom nav row, the ship bar, the content gutters, a drawer or its grab handle);
+ * surface (the bottom nav row, the ship bar, or a sheet's grab handle);
  * nothing is ever bound to `document`.
  *
  * Scrolling is never blocked from JavaScript (`preventScrollOnSwipe: false` keeps the listeners

@@ -1,6 +1,11 @@
 @use 'index' as *;
 
-// Contents of the crew, location and systems drawers.
+// Contents of the /crew and /location pages and of the systems drawer.
+
+// A Panel whose list draws its own padding (crew rows, location readout).
+.flush > [data-panel-body] {
+  padding: 0;
+}
 
 // ---- key/value readouts ----
 .kv {

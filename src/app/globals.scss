@@ -163,13 +163,6 @@ mark {
 
 // Decorative keyframes used by modules. Only `opacity` and `transform` are animated (plan 7.7),
 // and modules reference them only inside the motion-ok mixin.
-@keyframes xaro-flicker {
-  0% { opacity: 0.55; }
-  35% { opacity: 0.1; }
-  60% { opacity: 0.35; }
-  100% { opacity: 0; }
-}
-
 @keyframes xaro-spin {
   to { transform: rotate(1turn); }
 }

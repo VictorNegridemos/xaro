@@ -102,6 +102,8 @@ $motion-tokens: (
   'dur-2': 160ms,
   'dur-3': 240ms,
   'dur-4': 400ms,
+  // Page enter and drawer open/close: one snappy 200ms beat (owner request).
+  'dur-snap': 200ms,
   'ease-out': cubic-bezier(0.2, 0.8, 0.2, 1),
   'ease-in-out': cubic-bezier(0.6, 0, 0.2, 1),
   'ease-flicker': steps(2, end),

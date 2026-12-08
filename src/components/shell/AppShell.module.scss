@@ -2,7 +2,7 @@
 
 // The shell grid (plan 7.4). Base styles (outside any layout mixin) are the portrait column, so a
 // browser that cannot parse range queries still gets a working single-column page.
-// Areas: ship, crew, main, loc, search, nav, railR.
+// Areas: ship, main, search, nav. No empty cell in any layout.
 
 .shell {
   position: relative;
@@ -24,23 +24,12 @@
 
 @include desktop {
   .shell {
-    grid-template-columns: clamp(15rem, 20vw, 20rem) minmax(0, 1fr) clamp(15rem, 20vw, 20rem);
-    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-columns: clamp(15rem, 20vw, 20rem) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
     grid-template-areas:
-      'ship ship ship'
-      'crew main loc'
-      'nav  main loc'
-      'nav  search loc';
-  }
-
-  .crewArea {
-    grid-area: crew;
-    border-inline-end: var(--bw) solid var(--c-line);
-  }
-
-  .locArea {
-    grid-area: loc;
-    border-inline-start: var(--bw) solid var(--c-line);
+      'ship ship'
+      'nav  main'
+      'nav  search';
   }
 }
 
@@ -49,12 +38,13 @@
     grid-template-columns:
       calc(3.5rem + env(safe-area-inset-left))
       minmax(0, 1fr)
-      minmax(10rem, 0.75fr)
-      calc(3.5rem + env(safe-area-inset-right));
+      minmax(10rem, 0.75fr);
     grid-template-rows: auto minmax(0, 1fr);
     grid-template-areas:
-      'nav ship search railR'
-      'nav main main   railR';
+      'nav ship search'
+      'nav main main';
+    // The right edge has no rail any more: keep the notch clear here.
+    padding-inline-end: env(safe-area-inset-right);
   }
 }
 
@@ -108,50 +98,80 @@
   }
 }
 
-.flicker {
+// Page enter (owner request: snappy, 200ms): a top-down scan reveal with a brief brightness stutter.
+// Only clip-path and opacity move, and the end state is the resting state: with no animation the
+// frame is simply shown. The two names alternate per route change (AppShell) to restart it.
+@include motion-ok {
+  .enterA {
+    animation: page-in-a var(--dur-snap) var(--ease-out) 1;
+  }
+
+  .enterB {
+    animation: page-in-b var(--dur-snap) var(--ease-out) 1;
+  }
+}
+
+// The scan beam that leads the reveal: remounted per route (keyed), it plays once and is gone.
+.scan {
   grid-area: main;
   position: relative;
   z-index: var(--z-sticky);
   display: none;
+  overflow: hidden;
   pointer-events: none;
-  background: color-mix(in srgb, var(--c-phosphor) 6%, transparent);
 }
 
 @include motion-ok {
-  .flicker {
+  .scan {
     display: block;
-    opacity: 0;
-    animation: xaro-flicker var(--dur-2) var(--ease-flicker) 1;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(
+          to bottom,
+          transparent 0%,
+          color-mix(in srgb, var(--c-phosphor) 5%, transparent) 70%,
+          color-mix(in srgb, var(--c-phosphor) 22%, transparent) 98%,
+          var(--c-phosphor) 100%
+        );
+      opacity: 0;
+      transform: translate3d(0, -100%, 0);
+      animation: scan-sweep var(--dur-snap) var(--ease-out) 1;
+    }
   }
+}
+
+// Keyframes live in this module: CSS modules scope animation names, so a module cannot reach a
+// keyframes rule from globals.scss by name.
+// Two identical copies, so switching the name restarts the animation without a remount.
+@keyframes page-in-a {
+  0% { opacity: 0.35; clip-path: inset(0 0 100% 0); }
+  45% { opacity: 1; }
+  60% { opacity: 0.6; }
+  75% { opacity: 1; }
+  100% { opacity: 1; clip-path: inset(0); }
+}
+
+@keyframes page-in-b {
+  0% { opacity: 0.35; clip-path: inset(0 0 100% 0); }
+  45% { opacity: 1; }
+  60% { opacity: 0.6; }
+  75% { opacity: 1; }
+  100% { opacity: 1; clip-path: inset(0); }
+}
+
+@keyframes scan-sweep {
+  0% { opacity: 1; transform: translate3d(0, -100%, 0); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(0, 0, 0); }
 }
 
 .searchFallback {
   grid-area: search;
   min-block-size: calc(var(--tap) + var(--sp-4));
-}
-
-// ---- portrait swipe strips in the side gutters of the content ----
-.gutter {
-  display: none;
-}
-
-@include portrait {
-  .gutter {
-    grid-area: main;
-    position: relative;
-    z-index: var(--z-sticky);
-    display: block;
-    inline-size: 1rem;
-    touch-action: pan-y pinch-zoom;
-  }
-
-  .gutterLeft {
-    justify-self: start;
-  }
-
-  .gutterRight {
-    justify-self: end;
-  }
 }
 
 // ---- scrim behind an open drawer: a real button that closes it ----
@@ -164,16 +184,24 @@
   cursor: default;
   opacity: 0;
   visibility: hidden;
-  transition: opacity var(--dur-3) var(--ease-out), visibility 0s linear var(--dur-3);
 
   &[data-visible] {
     opacity: 1;
     visibility: visible;
-    transition: opacity var(--dur-3) var(--ease-out), visibility 0s linear 0s;
   }
 
   &:focus-visible {
     outline-offset: -4px;
+  }
+}
+
+@include motion-ok {
+  .scrim {
+    transition: opacity var(--dur-snap) var(--ease-out), visibility 0s linear var(--dur-snap);
+
+    &[data-visible] {
+      transition: opacity var(--dur-snap) var(--ease-out), visibility 0s linear 0s;
+    }
   }
 }
 

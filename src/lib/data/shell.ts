@@ -1,4 +1,4 @@
-// Data for the persistent shell: crew list, ship systems and the six bar tiles (plan 3.8).
+// Data for the persistent shell (crew count, ship systems, the six bar tiles; plan 3.8) and the /crew page.
 import { and, asc, eq, or, sql } from 'drizzle-orm'
 import { getDb, type DbOrTx } from '../db/client'
 import { entities } from '../db/schema'
@@ -76,5 +76,15 @@ export async function getShellData(db?: DbOrTx): Promise<ShellData> {
   } catch (error) {
     console.error('[shell] archive unreachable:', error instanceof Error ? error.name : 'unknown error')
     return { crew: [], systems: [], barSystems: [], ok: false }
+  }
+}
+
+/** The crew manifest for the /crew page. Never throws: with the database unreachable it returns { ok: false }. */
+export async function getCrewManifest(db?: DbOrTx): Promise<{ crew: CrewCard[]; ok: boolean }> {
+  try {
+    return { crew: await listCrew(db ?? getDb()), ok: true }
+  } catch (error) {
+    console.error('[crew] archive unreachable:', error instanceof Error ? error.name : 'unknown error')
+    return { crew: [], ok: false }
   }
 }
